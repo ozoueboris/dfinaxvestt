@@ -1,0 +1,82 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum UserRole { CUSTOMER ADMIN }
+enum AccountStatus { PENDING ACTIVE SUSPENDED }
+enum LoanStatus { PENDING UNDER_REVIEW APPROVED REJECTED }
+enum TransactionStatus { PENDING AUTHORIZED COMPLETED FAILED }
+enum TransactionType { DEMO_CREDIT DEMO_DEBIT }
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         UserRole      @default(CUSTOMER)
+  status       AccountStatus @default(PENDING)
+  accountRef   String        @unique
+  country      String?
+  phone        String?
+  language     String        @default("en")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  loans        LoanApplication[]
+  transactions Transaction[]
+  auditEvents  AuditEvent[]  @relation("Actor")
+  transactionOtps TransactionOtp[]
+}
+
+model LoanApplication {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountCents Int
+  currency    String     @default("EUR")
+  durationMonths Int
+  purpose     String
+  status      LoanStatus @default(PENDING)
+  adminNote   String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Transaction {
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        TransactionType
+  amountCents Int
+  currency    String             @default("EUR")
+  description String
+  status      TransactionStatus  @default(COMPLETED)
+  reference   String             @unique
+  providerReference String?
+  authorizedAt DateTime?
+  receiptId   String?            @unique
+  createdAt   DateTime           @default(now())
+  otp         TransactionOtp?
+}
+
+model TransactionOtp {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactionId String      @unique
+  transaction  Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  codeHash      String
+  expiresAt     DateTime
+  attempts      Int         @default(0)
+  consumedAt    DateTime?
+  createdAt     DateTime    @default(now())
+}
+
+model AuditEvent {
+  id          String   @id @default(cuid())
+  actorId     String?
+  actor       User?    @relation("Actor", fields: [actorId], references: [id], onDelete: SetNull)
+  action      String
+  targetType  String
+  targetId    String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+}

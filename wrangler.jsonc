@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dfinaxvest",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "dfinaxvest.com", "custom_domain": true },
+    { "pattern": "www.dfinaxvest.com", "custom_domain": true }
+  ],
+  "vars": { "APP_ENV": "production", "APP_URL": "https://dfinaxvest.com" },
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "REPLACE_WITH_CLOUDFLARE_HYPERDRIVE_ID" }
+  ]
+}
